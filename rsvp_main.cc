@@ -3,7 +3,7 @@
 #include <thread>
 #include <unistd.h>
 
-const unsigned int DEFAULT_WPM = 600;
+const unsigned int DEFAULT_WPM = 300;
 
 std::chrono::milliseconds calculateDelayMsFromWpm(int wpmRate) {
   double wordsPerSecond = static_cast<double>(wpmRate) / 60.0;
@@ -13,15 +13,40 @@ std::chrono::milliseconds calculateDelayMsFromWpm(int wpmRate) {
       std::chrono::duration<double>(displayTimeSeconds));
 }
 
+std::string highlightWord(std::string word) {
+  std::string final;
+  unsigned int length = word.length();
+  bool longword = length > 7;
+  if (longword)
+    final = " ";
+  else
+    final = "  ";
+  if (longword) {
+    final += word[0];
+    word.erase(0, 1);
+  }
+  final += "\x1b[1m";
+  final += "\033[1;31m";
+  final += word[0];
+  word.erase(0, 1);
+  final += "\x1b[0m";
+  final += "\033[0m";
+  final += word;
+
+  return final;
+}
+
 void presentWord(const std::string word, const unsigned int wpm) {
   // Clear the line
   std::cout << "\33[2K\r";
   // Print the word
-  std::cout << word << std::flush;
+  std::cout << highlightWord(word) << std::flush;
   // Delay
   std::this_thread::sleep_for(calculateDelayMsFromWpm(wpm));
   // Pause longer on the end of sentances.
-  if (word[word.length() - 1] == '.')
+  if (word[word.length() - 1] == ',')
+    std::this_thread::sleep_for(calculateDelayMsFromWpm(wpm * 2));
+  else if (word[word.length() - 1] == '.')
     std::this_thread::sleep_for(calculateDelayMsFromWpm(wpm));
 }
 
@@ -37,10 +62,16 @@ int main(int argc, char *argv[]) {
     }
   }
 
+  // Disable cursor blinking
+  std::cout << "\033[?25l";
+
   while (!std::cin.eof()) {
     std::string word;
     std::cin >> word;
     presentWord(word, wpm);
   }
+
+  // Re-enable cursor blinking
+  std::cout << "\033[?25h";
   return 0;
 }
