@@ -17,13 +17,16 @@ std::string highlightWord(std::string word) {
   std::string final;
   unsigned int length = word.length();
   bool longword = length > 7;
-  if (longword)
-    final = " ";
-  else
-    final = "  ";
+  std::string buffer = "   ";
+  if (length > 2) {
+    final += word[0];
+    word.erase(0, 1);
+    buffer.erase(0, 1);
+  }
   if (longword) {
     final += word[0];
     word.erase(0, 1);
+    buffer.erase(0, 1);
   }
   final += "\x1b[1m";
   final += "\033[1;31m";
@@ -33,7 +36,7 @@ std::string highlightWord(std::string word) {
   final += "\033[0m";
   final += word;
 
-  return final;
+  return buffer + final;
 }
 
 void presentWord(const std::string word, const unsigned int wpm) {
